@@ -22,6 +22,8 @@ For subsequent runs, double-click **Start-Demo.cmd** on Windows or run **python 
 
 ## One-minute walkthrough
 
+For more examples, see the [English prompt guide](demo-prompt-guide.txt).
+
 1. Open **Ask AI Gift Concierge** and enter “A Christmas gift for a friend who loves cooking. Under $50.”
 2. Point out the shared preferences and click **Show gift ideas**. The drawer previews three catalog items.
 3. Click **Likes gaming**. Gaming replaces Cooking and the picks refresh automatically. The occasion and budget stay in place.
@@ -34,7 +36,15 @@ If a phrase is unclear, use **Edit** to adjust the form. For delivery, use ZIP 9
 
 The default guided chat recognizes common English requests locally. Recommendations run against a snapshot of 2,242 catalog records. The engine filters eligible products, skips missing or nonpositive prices and ranks by preference, trend and quality. Some returned alternatives may lack the selected interest tag. Prices and delivery estimates are snapshots. Images represent categories. Notes use templates. The prototype does not place orders.
 
-For optional model-assisted language understanding, configure the backend-only key and model as described in the [agent guide](../backend/app/agents/README.md), then launch with `python demo.py --model`. This can send conversation and preference data to the configured provider. Use synthetic examples. Provider errors fall back to guided chat. The default launcher ignores any configured key for a predictable rehearsal.
+## Optional live OpenAI chat
+
+Stop the offline servers first. Double-click **Start-OpenAI.cmd** on Windows or run `python demo.py --openai`. Enter your own [project API key](https://platform.openai.com/api-keys) at the hidden terminal prompt. The launcher keeps a typed key for this session only. It can also read `OPENAI_API_KEY` from the environment or the ignored root `.env`. It accepts the existing `LLM_API_KEY` when configured for OpenAI. Never share keys or commit them.
+
+Check [API billing](https://platform.openai.com/settings/organization/billing/overview) first. Online chat sends conversation history and editable preferences to OpenAI and may incur charges. Use fictional details. The default model is `gpt-4o-mini`. Set `LLM_MODEL` to another available Chat Completions model with function calling if needed.
+
+To check a live turn, try “My sister is into skincare. Could you pick a birthday present for her? My ceiling is thirty dollars.” Check the preferences and watch for the offline demo indicator. A configured key alone does not prove the request succeeded. Provider failures fall back to local parsing. Shortcut buttons can run locally. Ranking, explanations and gift notes stay local.
+
+Use **Start-Demo.cmd** for offline rehearsal. For a custom provider, see the [agent guide](../backend/app/agents/README.md) and launch with `python demo.py --model`.
 
 ## Optional checks
 

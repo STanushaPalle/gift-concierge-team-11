@@ -225,6 +225,9 @@ def test_model_tool_updates_contract_and_preserves_authoritative_form(client, mo
     assert response.json()["request"] == {**current, "budget_max": 20}
     assert sent["body"]["tool_choice"]["function"]["name"] == "update_gift_preferences"
     assert "Neighbor" in json.dumps(sent["body"]["messages"])
+    shared = json.loads(sent["body"]["messages"][-1]["content"])["current_form"]
+    assert shared["interests"] == ["cooking"]
+    assert {"user_id", "recipient_id", "save_preferences"}.isdisjoint(shared)
     assert response.json()["results"] is None
 
 

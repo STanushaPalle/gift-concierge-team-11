@@ -1,0 +1,89 @@
+GIFT CONCIERGE | Live demo script
+
+Open Ask AI Gift Concierge. Send one line at a time. Reload the home page
+before switching scenarios. Closing the chat keeps your preferences.
+
+HOW TO INTRODUCE THE DEMO
+
+"We're running in offline mode today. The chat uses rules to recognize
+gift preferences. Each time we change a filter, the recommendation
+engine searches and ranks products from our local catalog."
+
+1. A BIRTHDAY GIFT FOR A GAMER | About one minute
+
+A birthday gift for my friend who loves gaming. Under $50.
+Show gift ideas
+Actually, keep it under $20.
+Exclude Nintendo.
+
+Pause after each line. First, expand Gift preferences. Then point out
+the gift cards. In the current catalog, lowering the cap removes the
+$50 Xbox card but keeps the $20 Nintendo card. Excluding Nintendo brings
+a controller charging station to the top. The birthday and budget stay set.
+
+Optional delivery follow-up
+
+It needs to arrive by December 24.
+94704
+
+Wait for the ZIP question before sending the number. Use a future date.
+Delivery estimates come from the catalog snapshot and may leave the same
+items on screen.
+
+Finish by clicking View all gift ideas, then How this gift ranked.
+Open Gift note, enter Alex, choose a tone and click Draft gift note.
+Show that the shopper can edit the template before using it.
+
+2. ADDING AND REMOVING INTERESTS
+
+Can you recommend a birthday gift for my sister who loves skincare? Between $15 and $40.
+Also add makeup.
+Remove skincare.
+
+Point to the two interest tags after the second message. The last message
+leaves makeup selected and keeps both price limits.
+
+3. CHANGING YOUR MIND
+
+A Christmas gift for a friend who loves cooking. Under $50.
+Show gift ideas
+Likes gaming
+Actually, keep it under $20.
+
+Likes gaming replaces cooking. You can also click the Likes gaming button.
+
+4. A SINGLE QUESTION THAT SEARCHES IMMEDIATELY
+
+Can you suggest a graduation gift for my brother who likes technology? Under $50.
+
+REUSABLE PATTERNS
+
+Can you recommend a [occasion] gift for my [recipient] who loves [interest]? Under $[amount].
+Between $[minimum] and $[maximum].
+Switch interests to [interest].
+Also add [interest].
+Remove [interest].
+Exclude [keyword].
+Clear exclusions.
+Clear budget.
+Show gift ideas.
+
+Use interest names from the form, such as gaming, cooking, skincare,
+makeup, baking, fitness, photography or technology. Some alternatives
+may lack a matching tag. Check the match explanation before presenting.
+
+IF SOMEONE IMPROVISES
+
+Translate vague requests into one supported change at a time.
+"Something cheaper" becomes "Under $20."
+"Anything but Nintendo" becomes "Exclude Nintendo."
+For a ranking explanation, open How this gift ranked on a product.
+If the chat misses a detail, click Edit and use the form.
+If the app only updates preferences, send "Show gift ideas".
+
+IF ASKED WHETHER THE ANSWERS ARE SCRIPTED
+
+"The chat recognizes a limited set of English phrases, and gift notes
+use templates. The product list is computed from the current filters
+and catalog. We can change the budget or exclude a brand and see which
+items still qualify."
