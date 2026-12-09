@@ -179,6 +179,31 @@ def test_unimplemented_hooks_and_validation(client, monkeypatch):
     assert client.post("/recommendations", json={"budget_min": 40, "budget_max": 10}).status_code == 422
 
 
+def test_spec_ranking_filters_and_expands_budget(client):
+    matched = client.post(
+        "/recommendations",
+        json={"interests": ["blocks"], "budget_max": 50, "delivery_zip_code": "94704", "desired_arrival_date": "2099-01-01"},
+    )
+    assert matched.status_code == 200
+    body = matched.json()
+    assert body["budget_expanded"] is False
+    assert [row["product_id"] for row in body["results"]] == [1]
+    assert body["results"][0]["product_name"] == "Block Set"
+    assert body["results"][0]["matched_interests"] == ["blocks"]
+    assert "Matches blocks" in body["results"][0]["reason"]
+
+    widened = client.post("/recommendations", json={"interests": ["blocks"], "budget_max": 5})
+    assert widened.status_code == 200
+    wide = widened.json()
+    assert wide["budget_expanded"] is True
+    assert wide["results"][0]["budget_excess"] == pytest.approx(14.99)
+
+    blocked = client.post("/recommendations", json={"interests": ["blocks"], "exclude_keywords": ["block"]})
+    assert blocked.status_code == 200
+    assert blocked.json()["results"] == []
+    assert blocked.json()["budget_expanded"] is False
+
+
 def test_save_updates_recipient(client, monkeypatch):
     def fake(request, db_path):
         return {"budget_expanded": False, "results": []}
