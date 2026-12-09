@@ -59,15 +59,15 @@ Replace `your-key-here` with a working key and restart the backend. The provider
 
 替换占位密钥并重启后端。所选服务必须支持 Chat Completions 的函数工具调用；未填写模型时默认使用 `gpt-4o-mini`。
 
-Configured-provider failures return a controlled 502 or 504 response; they do not silently switch to a different model or invent a successful result. A live provider call still needs verification with the team's working credential.
+### Local parsing and fallback / 本地解析与降级
 
-在线服务错误会明确返回 502/504，不会伪装为成功。真实模型调用仍需用团队可用密钥验证。
+`chat_mode()` reports configuration only. A missing or placeholder key selects `demo`. A configured key selects `model` without testing connectivity. When a provider times out, rejects a request, or returns an unreadable tool call, the assistant discards that reply and tries the local English parser for this turn. The API prefixes local demo and fallback replies with `Offline demo mode. ` so the UI can display a mode indicator. Provider diagnostics and credentials stay out of shopper messages.
 
-### No-key demo / 无密钥演示
+未配置密钥或模型调用失败时，助手使用本地英文规则解析。模式标识只说明配置，实际请求仍可能降级。推荐始终来自同一个商品库和排序服务。
 
-When `LLM_API_KEY` is empty or the example placeholder, responses visibly say **Offline demo mode**. This mode recognizes a small set of English commands. It is a limited parser, not an LLM. It uses the same real catalog and recommendation pipeline; there is no replacement ranking algorithm.
+Explicit shortcuts work locally in either configuration. `Likes gaming` replaces the selected interests, `also likes cooking` adds an interest in the local parser, and `remove cooking` removes one. `Show gift ideas` searches the current form without reinterpreting older messages. Unknown interest labels prompt clarification. Recommendation replies report how many products carry a matching interest tag. Ranking may also return alternatives.
 
-未填写有效密钥时，回复会明确标记 **Offline demo mode**。该模式是有限的英文规则解析器，仍然调用真实数据库与正式推荐接口。
+快捷指令直接更新本次表单。搜索沿用最新表单并报告带匹配兴趣标签的商品数量，其他候选可能只符合部分条件。
 
 Example sequence / 示例：
 
@@ -80,13 +80,9 @@ Inspect the synced form after each turn. A follow-up change after an explicit se
 
 每轮检查同步后的表单。明确发起搜索后继续修改预算，会保留其他条件并重新调用推荐接口。复杂表达可直接在表单中修改。演示时应使用未来日期和数据支持的邮编 `94704`。
 
-## Integration dependencies / 联调依赖
+If ranking is unavailable, chat preserves the edited form, returns `results: null`, and explains the failure. Load the catalog and start both servers before testing.
 
-- **Data team:** implement `backend/app/ranking/recommend_gifts` under the frozen contract. The AI layer calls that function through the shared service. If ranking is still unavailable, `/chat` preserves the updated form, returns `results: null` and explains that the recommendation service is not ready. It does not generate substitute products.
-- **Olivia:** consume the complete nested recommendation response from `/chat`, including `budget_expanded`, `ignored_interests` and `ignored_categories`; clear stale errors and route to `/results`. A separate small frontend integration change covers this behavior.
-- **Tanusha / demo operator:** load the database, provide the local model credential for online mode, and run both servers.
-
-对应联调事项：Data 组接入正式排序；前端处理聊天返回的完整推荐状态与页面跳转；演示负责人加载数据库并配置在线密钥。
+排序服务不可用时，聊天会保留已修改的表单并提示失败。测试前请导入商品库并启动前后端。
 
 ## Verification / 验证
 
@@ -96,18 +92,6 @@ From `backend/` / 在 `backend/` 目录：
 python -m pytest -q
 ```
 
-The tests in `test_agents.py` exercise the actual FastAPI routes, request validation, SQLite hydration and shared service. The remote model transport and Data team's ranking callback are substituted only inside tests. Covered cases include preference preservation, manual form precedence, exact catalog vocabulary, identity/consent protection, unavailable ranking, invalid model output, provider errors, factual explanations and catalog-backed gift notes.
+The tests exercise FastAPI routes and a small SQLite catalog. The cooking-to-gaming regression uses the real ranker with and without a configured key. Provider tests use mocked HTTP responses and do not verify a live credential.
 
-测试经过真实 FastAPI 路由、请求校验、SQLite 商品信息回填与共享服务；仅在测试内替换远程模型响应和排序函数。测试通过不代表已经验证了付费模型或 Data 组尚未完成的排序算法。
-
-## Rehearsal / 演示说明
-
-Suggested English explanation, once ranking is connected:
-
-> I built the AI copilot that turns a shopper's message into the same preferences used by our form. Here I ask for a cooking gift under fifty dollars. When I lower the budget to twenty, it keeps the other preferences and calls our shared recommendation pipeline again. Product explanations use the recorded matches, and gift messages use the actual catalog product name.
-
-中文理解：我负责把自然语言需求转成表单偏好，并与后端统一推荐流程连接。修改预算时保留其他条件；推荐理由来自已有匹配记录；赠言使用数据库中的真实商品名称。
-
-If presenting without a key, say explicitly: **“This run uses the offline parser; the online model adapter is implemented separately.”** If ranking is not connected, demonstrate preference synchronization and label recommendation retrieval as pending integration.
-
-无密钥演示需说明当前使用规则解析模式；排序未接入时，只展示已可验证的偏好同步，不宣称完整推荐流程已经运行成功。
+测试覆盖真实接口、小型 SQLite 商品库、偏好替换与排序。模型网络响应由测试模拟，实际在线连接需要另行验证。

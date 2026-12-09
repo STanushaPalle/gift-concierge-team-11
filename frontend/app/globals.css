@@ -243,3 +243,11 @@ select:focus,input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,11
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .spin{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+
+@media(max-width:640px){
+  .topbar{padding:12px 14px;gap:8px;flex-wrap:wrap}
+  .topbar .brand,.topbar .brand .gc{font-size:16px}
+  .topbar .right{gap:12px}
+  .topbar .right .back{display:none}
+  .fab{right:14px;bottom:14px}
+}

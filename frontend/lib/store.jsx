@@ -1,14 +1,25 @@
 "use client";
-import { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { api } from "./api";
 import { emptyRequest } from "./constants";
 
 const Ctx = createContext(null);
 export const useStore = () => useContext(Ctx);
 
+function searchKey(r) {
+  return JSON.stringify([
+    r.occasion, r.relationship, r.age_range, r.budget_min, r.budget_max,
+    r.delivery_zip_code, r.desired_arrival_date,
+    ...[r.interests, r.exclude_keywords, r.exclude_categories].map(xs => [...(xs || [])].sort()),
+  ]);
+}
+
 export function StoreProvider({ children }) {
   const [request, setRequest] = useState(emptyRequest);
   const [results, setResults] = useState(null);
+  const [searched, setSearched] = useState(null);
+  const sequence = useRef(0);
+  const resultsStale = searched !== null && searched !== searchKey(request);
   const [budgetExpanded, setBudgetExpanded] = useState(false);
   const [ignoredInterests, setIgnoredInterests] = useState([]);
   const [ignoredCategories, setIgnoredCategories] = useState([]);
@@ -44,7 +55,13 @@ export function StoreProvider({ children }) {
   }, []);
 
   // Both form and chat searches return the same recommendation envelope.
-  const applyRecommendationResponse = useCallback((data) => {
+  const applyRecommendationResponse = useCallback((data, submitted) => {
+    sequence.current++;
+    const effective = { ...submitted, ...data.ranking_request };
+    setSearched(searchKey(effective));
+    // An edit made during a slow search must survive its response.
+    setRequest(current => searchKey(current) === searchKey(submitted)
+      ? { ...current, ...data.ranking_request } : current);
     setResults(data.results || []);
     setBudgetExpanded(!!data.budget_expanded);
     setIgnoredInterests(data.ignored_interests || []);
@@ -55,27 +72,15 @@ export function StoreProvider({ children }) {
   // Call POST /recommendations and store the response.
   const submitRecommendations = useCallback(async (override) => {
     const body = override || request;
+    const id = ++sequence.current;
     setLastError(null);
     const res = await api.recommend(body);
+    if (sequence.current !== id) return { ok: false, superseded: true };
     if (res.ok && res.data) {
-      applyRecommendationResponse(res.data);
-      // Contract: replace the eight ranking fields from ranking_request,
-      // keep context fields as the form already had them.
-      const rr = res.data.ranking_request || {};
-      setRequest((r) => ({
-        ...r,
-        occasion: rr.occasion ?? null,
-        interests: rr.interests ?? [],
-        budget_min: rr.budget_min ?? null,
-        budget_max: rr.budget_max ?? null,
-        delivery_zip_code: rr.delivery_zip_code ?? null,
-        desired_arrival_date: rr.desired_arrival_date ?? null,
-        exclude_keywords: rr.exclude_keywords ?? [],
-        exclude_categories: rr.exclude_categories ?? [],
-      }));
-      return { ok: true };
+      applyRecommendationResponse(res.data, body);
+      return { ok: true, data: res.data };
     }
-    // 503 (ranking not implemented), network error, etc.
+    setSearched(null);
     setResults([]);
     setBudgetExpanded(false);
     setIgnoredInterests([]);
@@ -86,7 +91,7 @@ export function StoreProvider({ children }) {
 
   const value = {
     request, setRequest, patch,
-    results, setResults,
+    results, setResults, resultsStale,
     budgetExpanded, ignoredInterests, ignoredCategories,
     selected, setSelected,
     lastError, setLastError,

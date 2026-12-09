@@ -42,10 +42,6 @@ NEXT_PUBLIC_API_BASE=http://127.0.0.1:8000
   context fields are kept as-is.
 - `budget_expanded`, `ignored_interests`, `ignored_categories` render as notices.
 
-## Current backend status
+## Competition demo
 
-`recommend_gifts` (Data) and the three agent functions (Yikai) are not implemented
-yet, so `/recommendations`, `/chat`, and `/gift-messages` return **503**. The UI
-handles this: the form, Your People, consent, and delete all work; the results,
-chat, and message screens show the backend's `detail` message and light up
-automatically once those functions land. Nothing is faked client-side.
+See the [rehearsal guide](../docs/competition-demo.md) for local startup, optional model setup and browser checks.

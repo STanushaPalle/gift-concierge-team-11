@@ -39,6 +39,8 @@ def health():
 
 @app.get("/config")
 def config():
+    from .agents import chat_mode
+
     prior = None
     if Path(database_path()).exists():
         connection = db.connect()
@@ -49,6 +51,7 @@ def config():
         finally:
             connection.close()
     return {
+        "chat_mode": chat_mode(),
         "use_quality": USE_QUALITY,
         "weights": WEIGHTS,
         "database_path": database_path(),

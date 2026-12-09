@@ -46,7 +46,7 @@ def _load(connection):
         FROM products p
         LEFT JOIN trend_scores t
           ON t.product_id = p.product_id AND t.product_category = p.product_category
-        WHERE p.availability = 'in_stock' AND p.is_giftable = 1
+        WHERE p.availability = 'in_stock' AND p.is_giftable = 1 AND p.price > 0
         """
     ).fetchall()
     tags: dict[tuple, set[str]] = {}

@@ -3,6 +3,8 @@
 Gift recommendation module: form + AI chat, rule-based ranking, FastAPI backend, Next.js front-end, SQLite.
 Runs locally on Mac or Windows. Production design is a proposal (see the Engineering spec doc).
 
+**Presenting the prototype?** Follow the [competition walkthrough](docs/competition-demo.md). The local demo works without an API key.
+
 ## Who owns what
 | Folder | Owner | Notes |
 |---|---|---|
@@ -50,7 +52,7 @@ copy .env.example .env
 If PowerShell blocks the activate script, run once: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, then retry.
 You know it worked when the terminal prompt starts with `(.venv)`.
 
-Edit `.env` and add your own LLM key. Never commit `.env`.
+A backend LLM key is optional for more flexible chat. Never commit `.env`.
 
 Run the API:
 ```
@@ -70,7 +72,7 @@ npm run dev
 ```
 Open http://localhost:3000. The front-end calls the API at http://127.0.0.1:8000.
 
-The API base URL is set in `frontend/.env.local` (`NEXT_PUBLIC_API_BASE`); copy it from `frontend/.env.example` if it is missing. Start the backend (section 3) and load the database (section 5) first. Until the Data team's `recommend_gifts` and the agents are implemented, the results/chat/message screens show the backend's 503 message; the form, Your People, and consent work in the meantime. More detail in `frontend/README.md`.
+The API base URL is set in `frontend/.env.local` (`NEXT_PUBLIC_API_BASE`); copy it from `frontend/.env.example` if it is missing. Start the backend (section 3) and load the database (section 5) first. Chat, ranking and editable gift notes work locally. More detail in `frontend/README.md`.
 
 ## 5. Data (build the database)
 1. Put the Data team's files in `data/raw/` with these exact names:

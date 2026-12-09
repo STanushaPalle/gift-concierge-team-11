@@ -74,6 +74,24 @@ def test_catalog_lists_and_consent(client):
     assert saved.json()["save_preferences"] is True
 
 
+def test_unpriced_items_are_not_free_gifts(client):
+    from app.service import database_path
+    with sqlite3.connect(database_path()) as connection:
+        connection.execute("UPDATE products SET price = 0 WHERE product_id = 1")
+    response = client.post("/recommendations", json={"budget_max": 50})
+    assert response.status_code == 200
+    assert response.json()["results"] == []
+
+
+def test_config_reports_mode_without_credentials(client, monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "")
+    assert client.get("/config").json()["chat_mode"] == "demo"
+    monkeypatch.setenv("LLM_API_KEY", "private-test-value")
+    response = client.get("/config")
+    assert response.json()["chat_mode"] == "model"
+    assert "private-test-value" not in response.text
+
+
 def test_recipient_requires_consent_and_known_tags(client):
     rejected = client.post("/users/demo/recipients", json={"display_name": "Dad", "interests": ["blocks"]})
     assert rejected.status_code == 409

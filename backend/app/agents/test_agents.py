@@ -38,7 +38,7 @@ def client(tmp_path, monkeypatch):
     )
     connection.executemany(
         "INSERT INTO product_interest_tags (product_id, product_category, tag) VALUES (?, ?, ?)",
-        [(1, "Toys", "blocks"), (3, "Kitchen", "cooking")],
+        [(1, "Toys", "blocks"), (1, "Toys", "gaming"), (3, "Kitchen", "cooking")],
     )
     connection.commit()
     connection.close()
@@ -290,12 +290,14 @@ def test_unknown_model_tag_is_not_silently_accepted(client, monkeypatch):
     assert response.json()["results"] is None
 
 
-def test_malformed_provider_reply_is_reported(client, monkeypatch):
+def test_malformed_provider_reply_falls_back_to_local_parser(client, monkeypatch):
     enable_model(monkeypatch, httpx.Response(200,
         request=httpx.Request("POST", "https://model.invalid/v1/chat/completions"),
         json={"choices": []}))
-    response = chat(client, "Show me gifts")
-    assert response.status_code == 502
+    response = chat(client, "He likes gaming", form(interests=["cooking"]))
+    assert response.status_code == 200
+    assert response.json()["request"]["interests"] == ["gaming"]
+    assert response.json()["assistant_message"].startswith("Offline demo mode. ")
     assert "test-credential" not in response.text
 
 
@@ -304,8 +306,10 @@ def test_provider_failure_has_controlled_response(client, monkeypatch, status):
     enable_model(monkeypatch, httpx.Response(status,
         request=httpx.Request("POST", "https://model.invalid/v1/chat/completions"),
         json={"error": {"message": "private provider diagnostic"}}))
-    response = chat(client, "Show me gifts")
-    assert response.status_code in (502, 503)
+    response = chat(client, "Show me gifts", form(interests=["gaming"]))
+    assert response.status_code == 200
+    assert response.json()["assistant_message"].startswith("Offline demo mode. ")
+    assert response.json()["results"]["ranking_request"]["interests"] == ["gaming"]
     assert "private provider diagnostic" not in response.text
     assert "test-credential" not in response.text
 
@@ -330,13 +334,67 @@ def test_follow_up_search_uses_new_budget_and_keeps_other_filters(client, monkey
     assert response.json()["results"]["results"] == []
 
 
-def test_provider_timeout_is_reported(client, monkeypatch):
+def test_provider_timeout_preserves_form_for_ambiguous_input(client, monkeypatch):
     monkeypatch.setenv("LLM_API_KEY", "test-credential")
 
     def timeout(*_args, **_kwargs):
         raise httpx.ReadTimeout("private transport diagnostic")
 
     monkeypatch.setattr(agents.httpx, "post", timeout)
-    response = chat(client, "Show me gifts")
-    assert response.status_code == 504
+    current = form(interests=["cooking"])
+    response = chat(client, "Something different", current)
+    assert response.status_code == 200
+    assert response.json()["assistant_message"].startswith("Offline demo mode. ")
+    assert response.json()["request"] == current
+    assert response.json()["results"] is None
     assert "private transport diagnostic" not in response.text
+
+
+@pytest.mark.parametrize("configured", [False, True])
+def test_gaming_quick_reply_then_search_uses_updated_interest(client, monkeypatch, configured):
+    if configured:
+        monkeypatch.setenv("LLM_API_KEY", "test-credential")
+    monkeypatch.setattr(agents.httpx, "post", lambda *_args, **_kwargs: pytest.fail("Shortcut used a provider"))
+    current = form(occasion="Christmas", interests=["cooking"], budget_max=50,
+                   relationship="Friend", delivery_zip_code="94704", desired_arrival_date="2099-12-24")
+    edit = chat(client, "Likes gaming", current).json()
+    assert edit["request"] == {**current, "interests": ["gaming"]}
+    assert "gaming" in edit["assistant_message"]
+    response = chat(client, "show gift ideas", edit["request"], [
+        {"role": "user", "content": "Likes gaming"},
+        {"role": "assistant", "content": edit["assistant_message"]},
+    ]).json()
+    assert response["request"] == edit["request"]
+    assert response["results"]["ranking_request"]["interests"] == ["gaming"]
+    assert response["results"]["results"][0]["matched_interests"] == ["gaming"]
+    assert "gaming" in response["assistant_message"]
+
+
+def test_interest_edits_preserve_unrelated_fields(client):
+    current = form(interests=["cooking"], budget_max=25)
+    for message, expected in [
+        ("Also likes gaming", ["cooking", "gaming"]),
+        ("Remove cooking", ["gaming"]),
+        ("Switch interests to blocks", ["blocks"]),
+        ("Clear interests", []),
+        ("gaming", ["gaming"]),
+    ]:
+        reply = chat(client, message, current).json()
+        assert reply["request"] == {**current, "interests": expected}
+        current = reply["request"]
+
+
+def test_local_card_tones_are_distinct_and_use_catalog_name():
+    tones = ["Warm", "Funny", "Short & sweet", "Heartfelt", "Formal"]
+    cards = [agents.draft_gift_message(dict(product_name="Cooking Set", recipient_name="Jo",
+                                            occasion="Birthday", tone=tone)) for tone in tones]
+    assert len(set(cards)) == len(tones)
+    assert all("Jo" in card and "Cooking Set" in card and "Happy birthday!" in card for card in cards)
+    assert len(cards[2]) < len(cards[0])
+
+
+@pytest.mark.parametrize(("key", "mode"), [("", "demo"), ("your-key-here", "demo"), ("configured", "model")])
+def test_chat_mode_reports_configuration_without_network(monkeypatch, key, mode):
+    monkeypatch.setenv("LLM_API_KEY", key)
+    monkeypatch.setattr(agents.httpx, "post", lambda *_args, **_kwargs: pytest.fail("Unexpected provider call"))
+    assert agents.chat_mode() == mode
