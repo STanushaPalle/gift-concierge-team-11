@@ -61,18 +61,16 @@ Open http://127.0.0.1:8000/health (should show `{"status":"ok"}`) and http://127
 
 Run tests (from `backend/`): `python -m pytest -q`
 
-## 4. Front-end setup (Olivia creates it once, then everyone can run it)
-First time only, from the repo root:
-```
-npx create-next-app@latest frontend
-```
-Then commit the `frontend/` folder. Everyone else runs:
+## 4. Front-end setup (Next.js, already in the repo)
+The `frontend/` app already exists — do **not** run `create-next-app`, it would overwrite it. Just install and run:
 ```
 cd frontend
 npm install
 npm run dev
 ```
 Open http://localhost:3000. The front-end calls the API at http://127.0.0.1:8000.
+
+The API base URL is set in `frontend/.env.local` (`NEXT_PUBLIC_API_BASE`); copy it from `frontend/.env.example` if it is missing. Start the backend (section 3) and load the database (section 5) first. Until the Data team's `recommend_gifts` and the agents are implemented, the results/chat/message screens show the backend's 503 message; the form, Your People, and consent work in the meantime. More detail in `frontend/README.md`.
 
 ## 5. Data (build the database)
 1. Put the Data team's files in `data/raw/` with these exact names:
