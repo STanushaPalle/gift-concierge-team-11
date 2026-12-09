@@ -42,7 +42,7 @@ def _load(connection):
         """
         SELECT p.product_id, p.product_category, p.product_name, p.price, p.trend_topic,
                p.delivery_zip_code, p.estimated_delivery_days, p.customer_rating, p.review_count,
-               t.s_score
+               t.s_score, t.growth_pct
         FROM products p
         LEFT JOIN trend_scores t
           ON t.product_id = p.product_id AND t.product_category = p.product_category
@@ -134,6 +134,7 @@ def _score_row(row, request, tags, tag_text, low, high, prior):
         "reason": ". ".join(reason_parts) + ".",
         "matched_interests": matched,
         "matched_occasion_keywords": found,
+        "trend_growth_pct": (round(float(row["growth_pct"]), 1) if row["growth_pct"] is not None else None),
         "budget_excess": excess,
         "_sort": (final, row["review_count"] or 0),
     }

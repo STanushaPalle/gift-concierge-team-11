@@ -104,6 +104,19 @@ def main() -> int:
     t = pd.read_csv(files["trend"])
     t["product_id"] = t["product_id"].round().astype("int64")
     t = t.drop_duplicates(KEY)
+    # Attach the 28-day Google Trends search-interest change (% ) per trend topic, if the file is present.
+    gtrends_path = raw / "walmart_google_trends_56d_us.csv"
+    if gtrends_path.exists():
+        g = pd.read_csv(gtrends_path)
+        g["growth_pct"] = pd.to_numeric(g["growth_pct"], errors="coerce")
+        growth_by_topic = {str(k).strip().lower(): v
+                           for k, v in zip(g["trend_topic"], g["growth_pct"]) if pd.notna(v)}
+        t["growth_pct"] = t["trend_topic"].map(
+            lambda x: growth_by_topic.get(str(x).strip().lower()) if pd.notna(x) else None)
+        print(f"  trend growth: matched {int(t['growth_pct'].notna().sum())} / {len(t)} products")
+    else:
+        t["growth_pct"] = None
+        print("NOTE: walmart_google_trends_56d_us.csv not in data/raw; trend growth % left NULL.")
 
     db.parent.mkdir(parents=True, exist_ok=True)
     db.unlink(missing_ok=True)
@@ -121,8 +134,8 @@ def main() -> int:
                     nullable(v[vcols]).values.tolist())
 
     t = t.merge(m[KEY], on=KEY, how="inner")
-    tcols = ["product_id", "product_category", "period_start", "period_end", "S_score", "trend_rank"]
-    con.executemany("INSERT INTO trend_scores VALUES (?,?,?,?,?,?)", nullable(t[tcols]).values.tolist())
+    tcols = ["product_id", "product_category", "period_start", "period_end", "S_score", "trend_rank", "growth_pct"]
+    con.executemany("INSERT INTO trend_scores VALUES (?,?,?,?,?,?,?)", nullable(t[tcols]).values.tolist())
     con.commit()
 
     # ---- report ----

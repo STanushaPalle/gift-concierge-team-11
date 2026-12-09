@@ -45,6 +45,7 @@ CREATE TABLE trend_scores (                     -- precomputed offline by the Da
     period_end       TEXT,
     s_score          REAL,
     trend_rank       INTEGER,
+    growth_pct       REAL,                          -- 28-day Google Trends search-interest change for the topic (% ); may be NULL
     PRIMARY KEY (product_id, product_category),
     FOREIGN KEY (product_id, product_category) REFERENCES products(product_id, product_category) ON DELETE CASCADE
 );
