@@ -43,16 +43,22 @@ export function StoreProvider({ children }) {
     window.__gcToast = window.setTimeout(() => setToastMsg(null), 2400);
   }, []);
 
+  // Both form and chat searches return the same recommendation envelope.
+  const applyRecommendationResponse = useCallback((data) => {
+    setResults(data.results || []);
+    setBudgetExpanded(!!data.budget_expanded);
+    setIgnoredInterests(data.ignored_interests || []);
+    setIgnoredCategories(data.ignored_categories || []);
+    setLastError(null);
+  }, []);
+
   // Call POST /recommendations and store the response.
   const submitRecommendations = useCallback(async (override) => {
     const body = override || request;
     setLastError(null);
     const res = await api.recommend(body);
     if (res.ok && res.data) {
-      setResults(res.data.results || []);
-      setBudgetExpanded(!!res.data.budget_expanded);
-      setIgnoredInterests(res.data.ignored_interests || []);
-      setIgnoredCategories(res.data.ignored_categories || []);
+      applyRecommendationResponse(res.data);
       // Contract: replace the eight ranking fields from ranking_request,
       // keep context fields as the form already had them.
       const rr = res.data.ranking_request || {};
@@ -76,7 +82,7 @@ export function StoreProvider({ children }) {
     setIgnoredCategories([]);
     setLastError(res.detail || `Request failed (${res.status}).`);
     return { ok: false, detail: res.detail, status: res.status };
-  }, [request]);
+  }, [request, applyRecommendationResponse]);
 
   const value = {
     request, setRequest, patch,
@@ -85,7 +91,7 @@ export function StoreProvider({ children }) {
     selected, setSelected,
     lastError, setLastError,
     categories, interestTags,
-    submitRecommendations,
+    submitRecommendations, applyRecommendationResponse,
     toast: showToast,
   };
   return (
