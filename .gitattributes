@@ -1,0 +1,6 @@
+# Avoids Windows/Mac line-ending noise in diffs
+* text=auto
+*.xlsx binary
+*.docx binary
+*.png binary
+*.jpg binary

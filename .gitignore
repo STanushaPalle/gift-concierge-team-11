@@ -1,0 +1,16 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# Secrets: NEVER commit
+.env
+# Generated database (rebuild with the loader script)
+data/*.db
+# Node / Next.js
+node_modules/
+.next/
+# OS and editor
+.DS_Store
+Thumbs.db
+.idea/

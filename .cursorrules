@@ -1,0 +1,6 @@
+Project: Walmart Gift Concierge prototype (university competition). Python/FastAPI backend, Next.js frontend, SQLite.
+- Request fields are frozen in docs/ai_integration_instructions.md. Do not rename them. Table columns are in backend/schema.sql.
+- Product key is (product_id, product_category). Variant options have no price/stock.
+- Ranking is rule-based scoring, not ML. The LLM never ranks products or invents them; validate product IDs against the database.
+- Final score weights live in backend/app/config.py. Quality stays in: S = 0.5P + 0.3T + 0.2Q. C and m are derived in backend/app/quality.py.
+- Never commit .env or API keys. Keep code simple and runnable on both Mac and Windows.
