@@ -13,6 +13,31 @@ function Stars({ rating }) {
   );
 }
 
+// Build the "why" sentence from the structured fields the backend returns.
+// Falls back gracefully when a field is missing (e.g. trend growth not yet exposed).
+function composeReason(item) {
+  const parts = [];
+  const interests = item.matched_interests || [];
+  if (interests.length) {
+    parts.push(`Matches their love of ${interests.join(" and ")}`);
+  } else if ((item.matched_occasion_keywords || []).length) {
+    parts.push("A strong fit for the occasion");
+  }
+  if (item.customer_rating != null && item.review_count) {
+    parts.push(`rated ${item.customer_rating} stars by ${Number(item.review_count).toLocaleString()} shoppers`);
+  } else if (item.customer_rating != null) {
+    parts.push(`rated ${item.customer_rating} stars`);
+  }
+  let sentence = parts.join(", ");
+  // Trend growth % is only shown when the backend provides it (trend_growth_pct).
+  const growth = item.trend_growth_pct;
+  if (growth != null && growth > 0) {
+    sentence += (sentence ? ", and " : "") + `search interest is up ${Math.round(growth)}% this month`;
+  }
+  if (!sentence) sentence = item.reason || "Popular, well-rated gift idea";
+  return sentence.replace(/\.*$/, ".");
+}
+
 export default function ProductCard({ item, index }) {
   const router = useRouter();
   const { setSelected } = useStore();
@@ -36,7 +61,7 @@ export default function ProductCard({ item, index }) {
         </div>
         <div className="nm">{item.product_name}</div>
         <Stars rating={item.customer_rating} />
-        <div className="why"><b>Why:</b> {item.reason || "Recommended for you"}</div>
+        <div className="why"><b>Why:</b> {composeReason(item)}</div>
         <div className="deliv">
           🚚 {item.estimated_delivery_days != null ? `Arrives in ~${item.estimated_delivery_days} day${item.estimated_delivery_days > 1 ? "s" : ""}` : "Delivery estimate at checkout"}
         </div>
