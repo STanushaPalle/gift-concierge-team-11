@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { api } from "@/lib/api";
 import Spark from "./Spark";
@@ -7,7 +8,8 @@ import Spark from "./Spark";
 const QUICK = ["🎂 Birthday under $50", "🎄 Christmas for mom", "🎮 Likes gaming", "🤷 Surprise me"];
 
 export default function Copilot() {
-  const { request, setRequest, setResults } = useStore();
+  const { request, setRequest, applyRecommendationResponse } = useStore();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [showTip, setShowTip] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -38,7 +40,10 @@ export default function Copilot() {
     if (res.ok && res.data) {
       if (res.data.request) setRequest((r) => ({ ...r, ...res.data.request }));
       setMessages((m) => [...m, { role: "assistant", content: res.data.assistant_message || "Updated your preferences." }]);
-      if (res.data.results && Array.isArray(res.data.results.results)) setResults(res.data.results.results);
+      if (res.data.results && Array.isArray(res.data.results.results)) {
+        applyRecommendationResponse(res.data.results);
+        router.push("/results");
+      }
     } else {
       setNote(
         res.status === 503
