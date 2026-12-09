@@ -130,6 +130,7 @@ class ProductResult(BaseModel):
     reason: str = ""
     matched_interests: list[str] = Field(default_factory=list)
     matched_occasion_keywords: list[str] = Field(default_factory=list)
+    trend_growth_pct: float | None = None
     budget_excess: float | None = None
 
 

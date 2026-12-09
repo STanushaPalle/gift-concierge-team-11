@@ -363,6 +363,9 @@ def hydrate_results(connection, raw_results) -> list[dict]:
                 "reason": "" if item.get("reason") is None else str(item.get("reason")),
                 "matched_interests": _string_list(item.get("matched_interests")),
                 "matched_occasion_keywords": _string_list(item.get("matched_occasion_keywords")),
+                "trend_growth_pct": (float(item["trend_growth_pct"])
+                                     if isinstance(item.get("trend_growth_pct"), (int, float))
+                                     and not isinstance(item.get("trend_growth_pct"), bool) else None),
                 "budget_excess": float(excess) if isinstance(excess, (int, float)) and not isinstance(excess, bool) else None,
             }
         )
