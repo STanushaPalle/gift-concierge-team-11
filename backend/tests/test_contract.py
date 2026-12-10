@@ -180,7 +180,7 @@ def test_recommendations_keep_real_products_only(client, monkeypatch):
     assert len(payload["results"]) == 1
     assert payload["results"][0]["product_name"] == "Block Set"
     assert payload["results"][0]["variant_options"][0]["option_value"] == "Red"
-    assert payload["results"][0]["reason"] == "Matches blocks."
+    assert payload["results"][0]["reason"] == "Matches blocks. Matches occasion."
 
 
 def test_unimplemented_hooks_and_validation(client, monkeypatch):

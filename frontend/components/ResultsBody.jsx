@@ -41,7 +41,7 @@ export default function ResultsBody() {
         <button className="btn ghost sm" style={{ marginLeft: "auto" }} onClick={() => router.push("/refine")}>← Refine preferences</button>
       </div>
       {tags.length ? <div className="summary-tags">{tags.map((t, i) => <span key={i} className="st">{t}</span>)}</div> : null}
-      {has && <p className={styles.summary}>Picks are ranked using preferences and shopping trends. Illustrations show product types. Check Walmart for current prices and delivery.</p>}
+      {has && <p className={styles.summary}>Picks are ranked using preferences and shopping trends. Photos come from Walmart. Check Walmart for current prices and delivery.</p>}
       {lastError && <div className="notice err" role="alert">{lastError}</div>}
       {(resultsStale || lastError) && (
         <div className={`notice ${styles.refresh}`} role="status">
@@ -54,7 +54,7 @@ export default function ResultsBody() {
       {!resultsStale && ignoredCategories.length ? <div className="notice">Unknown categories ignored: {ignoredCategories.join(", ")}.</div> : null}
 
       {has ? (
-        <div className="results-grid">
+        <div className={"results-grid" + (resultsStale ? " stale" : "")}>
           {results.map((item, i) => (
             <ProductCard key={`${item.product_id}-${item.product_category}`} item={item} index={i} />
           ))}

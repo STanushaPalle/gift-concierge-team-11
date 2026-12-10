@@ -113,11 +113,13 @@ def _score_row(row, request, tags, tag_text, low, high, prior):
     )
     reason_parts = []
     if matched:
-        reason_parts.append("Matches " + ", ".join(matched))
+        reason_parts.append("Matches " + ", ".join(matched) + ".")
     if found:
-        reason_parts.append("Fits " + str(request.get("occasion")).strip() + " (" + ", ".join(found) + ")")
+        reason_parts.append("Matches occasion.")
+    if 3.0 <= trend <= 5.0:
+        reason_parts.append("High trend score.")
     if not reason_parts:
-        reason_parts.append("Popular in-stock gift")
+        reason_parts.append("Recommended for you.")
     budget_max = request.get("budget_max")
     excess = None
     if budget_max is not None and row["price"] is not None and row["price"] > budget_max:
@@ -131,7 +133,7 @@ def _score_row(row, request, tags, tag_text, low, high, prior):
             "quality": round(quality, 4),
             "final": round(final, 4),
         },
-        "reason": ". ".join(reason_parts) + ".",
+        "reason": " ".join(reason_parts),
         "matched_interests": matched,
         "matched_occasion_keywords": found,
         "trend_growth_pct": (round(float(row["growth_pct"]), 1) if row["growth_pct"] is not None else None),

@@ -119,6 +119,7 @@ class ProductResult(BaseModel):
     product_name: str
     price: float | None = None
     url: str | None = None
+    image_url: str | None = None
     availability: str
     customer_rating: float | None = None
     review_count: int = 0

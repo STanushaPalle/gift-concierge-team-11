@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { api } from "@/lib/api";
 import { titleCase } from "@/lib/constants";
-import { ProductArt } from "./ProductCard";
+import { ProductPhoto } from "./ProductCard";
 import Spark from "./Spark";
 import styles from "./Copilot.module.css";
 
@@ -58,7 +58,7 @@ function Picks({ items, view }) {
       <strong>Your top picks</strong>
       {items.slice(0, 3).map(item => (
         <div className={styles.product} key={JSON.stringify([item.product_id, item.product_category])}>
-          <span aria-hidden="true"><ProductArt item={item} size={34} /></span>
+          <span aria-hidden="true"><ProductPhoto item={item} size={34} /></span>
           <span title={item.product_name}>{item.product_name}</span>
           <strong>{item.price == null ? "See price" : "$" + Number(item.price).toFixed(2)}
             {item.budget_excess > 0 && <small>Over budget</small>}
@@ -175,9 +175,9 @@ export default function Copilot() {
         return;
       }
       const changed = JSON.stringify(preferences(next)) !== JSON.stringify(preferences(request));
-      const needsDelivery = next.desired_arrival_date && (!next.delivery_zip_code ||
-        next.desired_arrival_date < new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Los_Angeles" }).format(new Date()));
-      if (hasSearch && changed && !needsDelivery) {
+      const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Los_Angeles" }).format(new Date());
+      const datePassed = next.desired_arrival_date && next.desired_arrival_date < today;
+      if (hasSearch && changed && !datePassed) {
         reply(answer.replace(/\s*Say [“'"]show gift ideas[”'"].*$/i, ""));
         await refresh(next);
       } else reply(answer);

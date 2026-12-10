@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useStore } from "@/lib/store";
-import { emojiFor } from "@/lib/constants";
+import { ProductPhoto } from "@/components/ProductCard";
 
 export default function DeliveryPage() {
   const router = useRouter();
@@ -33,7 +33,7 @@ export default function DeliveryPage() {
       <div className="card" style={{ maxWidth: 640, margin: "16px auto" }}>
         <div className="card-pad">
           <div className="gift">
-            <div className="gpic">{emojiFor(selected.product_category, selected.matched_interests)}</div>
+            <div className="gpic"><ProductPhoto item={selected} /></div>
             <div className="ginfo">
               <b>{selected.product_name}</b>
               <span>{selected.product_category} · {selected.price != null ? "$" + Number(selected.price).toFixed(2) : "See price"}</span>

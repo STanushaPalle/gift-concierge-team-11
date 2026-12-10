@@ -2,6 +2,7 @@
 from fastapi import HTTPException
 
 from . import db
+from .images import attach_image_urls
 from .schemas import RecommendationRequest, RecommendationResponse, build_ranking_request
 
 
@@ -45,6 +46,7 @@ def run_recommendations(body: RecommendationRequest) -> RecommendationResponse:
             results = db.apply_explanations(results, explain_results(ranking.model_dump(), results))
         except NotImplementedError:
             pass
+        results = attach_image_urls(results)
         try:
             db.remember_search(connection, body, ranking.model_dump())
         except ValueError as exc:

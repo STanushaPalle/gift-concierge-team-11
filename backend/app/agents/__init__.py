@@ -146,7 +146,13 @@ def _offline_decision(messages, current, tags, categories, today):
         remaining = [v for v in current["interests"] if v.lower() != remove[1]]
         return {"patch": {"interests": remaining}, "search": False, "clarification": None}
     if re.fullmatch(r"\d{5}", command) and current["desired_arrival_date"] and not current["delivery_zip_code"]:
-        return {"patch": {"delivery_zip_code": command}, "search": False, "clarification": None}
+        return {"patch": {"delivery_zip_code": command}, "search": True, "clarification": None}
+    shortcuts = {
+        "birthday under $50": {"occasion": "Birthday", "budget_max": 50.0},
+        "christmas for mom": {"occasion": "Christmas", "relationship": "Mom"},
+    }
+    if command in shortcuts:
+        return {"patch": shortcuts[command], "search": True, "clarification": None}
 
     excluded = re.fullmatch(r"(?:please )?(?:exclude|avoid|skip) (.+)", command)
     if excluded:
@@ -227,6 +233,9 @@ def _offline_decision(messages, current, tags, categories, today):
             matches = clean_str_list([*current["interests"], *matches])
         patch["interests"] = matches
     search = _search_requested(text)
+    if not patch and not search and re.search(r"\b(?:colou?r|white|black|red|blue|pink|green|gold|silver)\b", text):
+        return _ask("I can't filter by color. Tell me an interest, a budget, or say “show gift ideas”. "
+                    "Open a product on Walmart to see its colors.")
     if not patch and not search:
         return _ask("What would you like to change? Try “likes gaming”, “under $20”, or “show gift ideas”.")
     return {"patch": patch, "search": search, "clarification": None}
@@ -442,18 +451,19 @@ def copilot_turn(payload: dict) -> dict:
     except ValidationError:
         return reply("Please check the budget range and use YYYY-MM-DD for the arrival date.")
     updated_form = updated.model_dump()
+    delivery_note = ""
     if updated.desired_arrival_date:
         if updated.desired_arrival_date < today.isoformat():
             return reply("That arrival date has passed. Which date would work?", updated_form)
         if not updated.delivery_zip_code:
-            return reply("What delivery ZIP should I use to check that arrival date?", updated_form)
+            delivery_note = " Add a delivery ZIP when you want that arrival date checked."
     # The configured model already resolves follow-up intent, including an
     # explicit 'do not search'. Infer continuity only for the limited demo.
     ongoing_search = local and bool(patch) and set(patch) != set(_EDITABLE) and any(
         m["role"] == "user" and _search_requested(m["content"]) for m in messages[:-1]
     )
     if not decision["search"] and not ongoing_search:
-        return reply(_edit_summary(current, updated_form) + " Say “show gift ideas” to see recommendations.", updated_form)
+        return reply(_edit_summary(current, updated_form) + delivery_note + " Say “show gift ideas” to see recommendations.", updated_form)
     from app.service import run_recommendations
 
     try:
@@ -484,24 +494,33 @@ def copilot_turn(payload: dict) -> dict:
         text += " These words are outside the catalog options: " + ", ".join(ignored) + "."
     if any(updated_form[key] != current[key] for key in _EDITABLE):
         text = _edit_summary(current, updated_form) + " " + text
-    return reply(text, updated_form, result)
+    return reply(text + delivery_note, updated_form, result)
+
+
+# Trend is stretched onto 0–5. Two catalog outliers sit near 5, so 3 means a
+# genuinely high trend score on the scale the card already shows.
+_HIGH_TREND = 3.0
+
+
+def _gift_reason(item: dict) -> str:
+    """Interest match, occasion match, and a high trend score, each only when true."""
+    matches = clean_str_list(item.get("matched_interests") or [])
+    keywords = clean_str_list(item.get("matched_occasion_keywords") or [])
+    parts = []
+    if matches:
+        parts.append("Matches " + ", ".join(matches) + ".")
+    if keywords:
+        parts.append("Matches occasion.")
+    scores = item.get("scores") if isinstance(item.get("scores"), dict) else {}
+    trend = scores.get("trend")
+    if isinstance(trend, (int, float)) and not isinstance(trend, bool) and _HIGH_TREND <= float(trend) <= 5.0:
+        parts.append("High trend score.")
+    return " ".join(parts) if parts else "Recommended for you."
 
 
 def explain_results(request: dict, results: list[dict]) -> list[dict]:
-    """Keep every ranked value and explain only the recorded matching strings."""
-    explained = []
-    for item in results:
-        matches = clean_str_list(item.get("matched_interests") or [])
-        keywords = clean_str_list(item.get("matched_occasion_keywords") or [])
-        if matches:
-            reason = "Matches " + ", ".join(matches) + "."
-        elif keywords:
-            reason = "Related to " + ", ".join(keywords).title() + "."
-        else:
-            reason = ("An alternative with no matching interest tag." if request.get("interests")
-                      else "Another gift to consider.")
-        explained.append({**item, "reason": reason})
-    return explained
+    """Keep every ranked value and replace only the reason sentence."""
+    return [{**item, "reason": _gift_reason(item)} for item in results]
 
 
 def draft_gift_message(payload: dict) -> str:

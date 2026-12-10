@@ -9,7 +9,7 @@ This directory implements the three hooks in [the frozen API contract](../../../
 | Hook | Behavior / 行为 |
 |---|---|
 | `copilot_turn` → `POST /chat` | Applies validated, sparse preference edits to the current form. Returns the full form and, when requested, the existing recommendation response. / 只更新用户本轮提到的字段，保留其他表单值；请求推荐时返回统一结果。 |
-| `explain_results` | Writes reasons from `matched_interests` or `matched_occasion_keywords`, preserving product IDs, order, scores and other fields. / 根据排序模块记录的匹配项说明推荐理由，保留原始商品、顺序和分数。 |
+| `explain_results` | Writes “Matches {interest}.”, “Matches occasion.”, and “High trend score.” only when those facts are on the row. Otherwise “Recommended for you.” Product IDs, order, and scores stay unchanged. / 仅在该行确有兴趣、场合或高趋势分时写出对应句子，否则为 Recommended for you。商品、顺序和分数不变。 |
 | `draft_gift_message` → `POST /gift-messages` | Creates an editable gift note using the product name resolved by the backend from the catalog. / 根据后端校验过的真实商品名称生成可编辑赠言。 |
 
 The model may request a recommendation search, but the Python caller executes `app.service.run_recommendations` in process. Filtering, ranking, catalog hydration and consent handling remain in the shared backend. Explanations and gift notes are deterministic templates; they do not require a paid model call.

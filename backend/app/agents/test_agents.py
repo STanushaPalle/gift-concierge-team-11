@@ -183,6 +183,8 @@ def test_explanations_preserve_order_scores_and_input():
          "matched_occasion_keywords": ["Christmas"], "reason": "old"},
         {"product_id": 1, "product_category": "Toys", "scores": {"final": 50},
          "matched_interests": [], "matched_occasion_keywords": [], "reason": "old"},
+        {"product_id": 9, "product_category": "Toys", "scores": {"trend": 5.0},
+         "matched_interests": [], "matched_occasion_keywords": [], "reason": "old"},
     ]
     before = deepcopy(products)
     result = agents.explain_results({}, products)
@@ -192,9 +194,11 @@ def test_explanations_preserve_order_scores_and_input():
         assert {key: value for key, value in updated.items() if key != "reason"} == {
             key: value for key, value in original.items() if key != "reason"
         }
-    assert result[0]["reason"] == "Matches cooking."
+    assert result[0]["reason"] == "Matches cooking. Matches occasion."
+    assert result[1]["reason"] == "Recommended for you."
     assert "cooking" not in result[1]["reason"].lower()
     assert "popular" not in result[1]["reason"].lower()
+    assert result[2]["reason"] == "High trend score."
 
 
 def test_gift_message_uses_validated_database_product(client):
@@ -382,6 +386,21 @@ def test_interest_edits_preserve_unrelated_fields(client):
         reply = chat(client, message, current).json()
         assert reply["request"] == {**current, "interests": expected}
         current = reply["request"]
+
+
+def test_birthday_shortcut_searches_without_a_zip(client):
+    current = form(occasion="Christmas", interests=["cooking"], desired_arrival_date="2099-12-20")
+    response = chat(client, "Birthday under $50", current)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["request"]["occasion"] == "Birthday"
+    assert body["request"]["budget_max"] == 50
+    assert body["request"]["desired_arrival_date"] == "2099-12-20"
+    assert body["results"]["results"]
+    assert "ZIP" in body["assistant_message"]
+    color = chat(client, "if their favorite color is white, what items are good", current)
+    assert color.json()["results"] is None
+    assert "color" in color.json()["assistant_message"].lower()
 
 
 def test_local_card_tones_are_distinct_and_use_catalog_name():

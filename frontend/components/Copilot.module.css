@@ -73,11 +73,13 @@ dialog.panel:not([open]) { display: none; }
 .product span:first-child {
   display: grid;
   place-items: center;
-  background: var(--bg-soft);
+  background: #fff;
   border-radius: 10px;
   height: 42px;
+  overflow: hidden;
   font-size: 23px;
 }
+.product span:first-child img { width: 42px; height: 42px; object-fit: contain; }
 .product span:nth-child(2) {
   color: var(--ink);
   display: -webkit-box;

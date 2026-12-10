@@ -1,9 +1,10 @@
 "use client";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useStore } from "@/lib/store";
 import styles from "./Recommendations.module.css";
 
-// The catalog has no photos. These illustrations identify broad product types.
+// Used when Walmart does not return a product photo.
 const art = {
   gift: <><path d="M20 45h60v40H20zM14 33h72v15H14z"/><path fill="#ffc220" d="M44 33h12v52H44zM50 32C16 34 22 2 39 16c6 5 9 11 11 16 2-5 5-11 11-16 17-14 23 18-11 16Z"/></>,
   game: <><path d="M31 25h38c12 0 16 15 20 43 2 16-10 17-17 8L61 63H39L28 76c-7 9-19 8-17-8 4-28 8-43 20-43Z"/><path d="M25 45h16m-8-8v16"/><circle fill="#ffc220" cx="64" cy="48" r="4"/><circle fill="#74c6bc" cx="74" cy="39" r="4"/></>,
@@ -33,8 +34,15 @@ export function ProductArt({ item, size = 88 }) {
   return <svg aria-hidden="true" viewBox="0 0 100 100" width={size} height={size} fill="white" stroke="#003b73" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round">{art[artwork(item)]}</svg>;
 }
 
-// Build the "why" sentence from the structured fields the backend returns.
-// Falls back gracefully when a field is missing (e.g. trend growth not yet exposed).
+export function ProductPhoto({ item, size = 88 }) {
+  const [showImage, setShowImage] = useState(Boolean(item?.image_url));
+  useEffect(() => { setShowImage(Boolean(item?.image_url)); }, [item?.image_url]);
+  if (showImage && item?.image_url) {
+    return <img src={item.image_url} alt={item.product_name || "Gift"} onError={() => setShowImage(false)} />;
+  }
+  return <ProductArt item={item} size={size} />;
+}
+
 function composeReason(item) {
   const parts = [];
   const interests = item.matched_interests || [];
@@ -50,7 +58,6 @@ function composeReason(item) {
     parts.push(`rated ${item.customer_rating} stars`);
   }
   let sentence = parts.join(", ");
-  // Trend growth % is only shown when the backend provides it (trend_growth_pct).
   const growth = item.trend_growth_pct;
   if (growth != null && growth > 0) {
     sentence += (sentence ? ", and " : "") + `search interest is up ${Math.round(growth)}% this month`;
@@ -73,7 +80,7 @@ export default function ProductCard({ item, index }) {
     <article className="product">
       <div className={styles.art} data-kind={kind}>
         <span className={"rank" + (index === 0 ? " best" : "")}>{index === 0 ? "Top pick" : "#" + (index + 1)}</span>
-        <ProductArt item={item} />
+        <ProductPhoto item={item} />
         <span>{item.product_category}</span>
       </div>
       <div className="body">
